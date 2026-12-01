@@ -1,12 +1,13 @@
 // Service worker «Наш клас»: офлайн-режим та встановлення як застосунку.
 // Сторінка й data.json — спершу мережа (щоб зміни з адмінки приходили одразу),
 // без інтернету — остання збережена копія. Іконки — з кешу.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'klas-' + VERSION;
 const CORE = [
   './',
   'data.json',
   'manifest.webmanifest',
+  'widget/8b-scriptable.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-512.png',
@@ -82,7 +83,7 @@ self.addEventListener('fetch', (ev) => {
   if (url.origin !== self.location.origin) return;
 
   const path = url.pathname;
-  if (req.mode === 'navigate' || path.endsWith('/') || path.endsWith('.html') || path.endsWith('.json') || path.endsWith('.webmanifest')) {
+  if (req.mode === 'navigate' || path.endsWith('/') || path.endsWith('.html') || path.endsWith('.json') || path.endsWith('.webmanifest') || path.includes('/widget/')) {
     ev.respondWith(networkFirst(req));
   } else if (path.endsWith('sw.js')) {
     return;
