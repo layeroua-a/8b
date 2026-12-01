@@ -1,7 +1,7 @@
 // Service worker «Наш клас»: офлайн-режим та встановлення як застосунку.
 // Сторінка й data.json — спершу мережа (щоб зміни з адмінки приходили одразу),
 // без інтернету — остання збережена копія. Іконки — з кешу.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'klas-' + VERSION;
 const CORE = [
   './',
@@ -12,6 +12,12 @@ const CORE = [
   'icons/maskable-512.png',
   'icons/apple-touch-icon.png',
   'icons/favicon-64.png',
+  'fonts/unbounded-cyrillic.woff2',
+  'fonts/unbounded-latin.woff2',
+  'fonts/geologica-cyrillic.woff2',
+  'fonts/geologica-latin.woff2',
+  'fonts/jetbrainsmono-cyrillic.woff2',
+  'fonts/jetbrainsmono-latin.woff2',
 ];
 const NET_TIMEOUT = 4000;
 
