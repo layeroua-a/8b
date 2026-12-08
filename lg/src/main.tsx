@@ -208,8 +208,12 @@ function scan() {
   // Прибрати скло з хостів, що зникли зі сторінки, втратили свій canvas (innerHTML переписали)
   // або змінили стан (кнопка стала «on»).
   for (const [host, m] of mounts) {
-    const props = host.isConnected && host.matches(SELECTOR) && !host.closest(SKIP) ? presetOf(host) : null
-    if (!props || m.canvas?.parentElement !== host || JSON.stringify(props) !== m.key) unmount(host)
+    if (!host.isConnected || m.canvas?.parentElement !== host) {
+      unmount(host)
+      continue
+    }
+    const props = host.matches(SELECTOR) && !host.closest(SKIP) ? presetOf(host) : null
+    if (!props || JSON.stringify(props) !== m.key) unmount(host)
   }
   for (const el of document.querySelectorAll<HTMLElement>(SELECTOR)) {
     if (mounts.has(el) || el.closest(SKIP) || !el.getClientRects().length) continue
@@ -244,8 +248,10 @@ function on() {
         if (r.attributeName === 'class' || r.attributeName === 'aria-pressed') return schedule()
         continue
       }
-      const own = [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof HTMLCanvasElement)
-      if (!own) return schedule()
+      // Свої canvas і чистий текст (годинник, статус, відлік — tick() щосекунди) скла не змінюють:
+      // нових хостів не додають і старих не прибирають, тож повний scan() на них не потрібен.
+      const idle = [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof HTMLCanvasElement || n.nodeType === Node.TEXT_NODE)
+      if (!idle) return schedule()
     }
   })
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] })

@@ -31,7 +31,7 @@ function apC(){var d=document.documentElement,c=UC,s=SKS.indexOf(c.skin)>=0?c.sk
  if(c.cmp)d.dataset.cmp='1';else delete d.dataset.cmp;
  if(c.rm)d.dataset.rm='1';else delete d.dataset.rm;
  /* Дизайн «Liquid Glass»: рушій скла (lg/liquid-glass.js) вантажиться лише коли він увімкнений */
- if(c.ui==='glass'){d.dataset.ui='glass';if(window.LG){LG.on();if(apC.g&&apC.g!==s+m+c.mk+c.rm)LG.refresh()}else if(!apC.l){apC.l=1;var j=document.createElement('script');j.src='lg/liquid-glass.js?v=3';j.async=true;document.head.appendChild(j)}}
+ if(c.ui==='glass'){d.dataset.ui='glass';if(window.LG){LG.on();if(apC.g&&apC.g!==s+m+c.mk+c.rm)LG.refresh()}else if(!apC.l){apC.l=1;var j=document.createElement('script');j.src='lg/liquid-glass.js?v=4';j.async=true;document.head.appendChild(j)}}
  else{delete d.dataset.ui;if(window.LG)LG.off()}
  apC.g=s+m+c.mk+c.rm;
  b=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(b)b.content=m==='dark'?'black':'default';
@@ -671,9 +671,9 @@ function sOpen(){
  if($('#set'))return;try{history.pushState({set:1},'')}catch(_){}
  const d=document.createElement('div');d.id='set';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','sth');
  d.innerHTML=`<div class=sbk onclick="sx()"></div><div class=spn><div class=sph><b id=sth>Налаштування</b><button class=ibt onclick="sx()" aria-label="Закрити" title="Закрити">${ico('x')}</button></div><div class=spb>${sBody()}</div></div>`;
- document.body.append(d);document.documentElement.style.overflow='hidden';d.querySelector('.sph .ibt').focus({preventScroll:true})}
+ document.body.append(d);document.body.style.overflow='hidden';d.querySelector('.sph .ibt').focus({preventScroll:true})}
 function sx(){if(history.state&&history.state.set)history.back();else sClose()}
-function sClose(){const d=$('#set');if(!d)return;d.remove();document.documentElement.style.overflow='';const g=$('#gsb');if(g)g.focus({preventScroll:true})}
+function sClose(){const d=$('#set');if(!d)return;d.remove();document.body.style.overflow='';const g=$('#gsb');if(g)g.focus({preventScroll:true})}
 function sDraw(){const b=$('#set .spb');if(!b)return;const t=b.scrollTop;b.innerHTML=sBody();b.scrollTop=t}
 addEventListener('popstate',()=>{if(RLD){location.reload();return}if(!(history.state&&history.state.set))sClose()});
 document.addEventListener('keydown',ev=>{if(ev.key=='Escape'&&$('#set')&&!document.querySelector('.ins,.modal')){ev.preventDefault();sx()}});
@@ -928,7 +928,7 @@ function exStrip(){
  if(!a.length)return'';
  return `<div class=exs>${a.map(q=>{const dd=new Date(q.d+'T00:00'),df=Math.round((dd-new Date(t0+'T00:00'))/864e5),[,ik,h]=sic(q.s);return `<div class=exc style="--h:${h}"><span class=ic style="--h:${h}">${ico(ik)}</span><div><b>${e(q.s)}</b><small>${e(q.t||'Контрольна')}</small><small>${df==0?'сьогодні':df==1?'завтра':'через '+df+' дн.'} · ${fd(dd)}</small></div></div>`}).join('')}</div>`;
 }
-function tick(){if(tab=='wg'&&WG.x&&WG.k!==wgKey())wgDraw();const aw=$('#anw');if(aw){const ah=ANN();if(aw.dataset.h!==ah){if(aw.dataset.h!==undefined)aw.innerHTML=ah;aw.dataset.h=ah}}const wv=$('#wdb');if(wv){const hh=wd();if(wv.dataset.h!==hh){wv.innerHTML=hh;wv.dataset.h=hh}}const al=$('#alw');if(al){const hh=ALR();if(al.dataset.h!==hh){if(al.dataset.h!==undefined||al.innerHTML!==hh)al.innerHTML=hh;al.dataset.h=hh}}
+function tick(){if(tab=='wg'&&WG.x&&WG.k!==wgKey())wgDraw();const aw=$('#anw');if(aw){const ah=ANN();if(aw.dataset.h!==ah){if(aw.dataset.h!==undefined)aw.innerHTML=ah;aw.dataset.h=ah}}const wv=$('#wdb');if(wv){const hh=wd();if(wv.dataset.h!==hh){/* змінився лише прогрес — оновити смужку на місці, не переписуючи віджет (інакше скло кнопок у ньому монтується наново) */const wb=/<div class=wbar[^>]*aria-valuenow="(\d+)"><i style="transform:scaleX\(([\d.]+)\)"><\/i><\/div>/,k=hh.replace(wb,''),m=hh.match(wb),bi=wv.querySelector('.wbar i');if(m&&bi&&wv.dataset.k===k){bi.style.transform='scaleX('+m[2]+')';bi.parentNode.setAttribute('aria-valuenow',m[1])}else{wv.innerHTML=hh;wv.dataset.k=k}wv.dataset.h=hh}}const al=$('#alw');if(al){const hh=ALR();if(al.dataset.h!==hh){if(al.dataset.h!==undefined||al.innerHTML!==hh)al.innerHTML=hh;al.dataset.h=hh}}
  const n=new Date(),s=$('#st');if(s)s.textContent=stat();const k=$('#clk');if(k)k.textContent=pad(n.getHours())+':'+pad(n.getMinutes())+(ucv('clk')==2?':'+pad(n.getSeconds()):'');
  if(!$('#cdd'))return;const df=new Date(D.hol.d)-n;
  if(df<=0){$('#cdd').textContent='0';$('#cdt').textContent='Канікули почались!';return}
