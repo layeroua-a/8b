@@ -31,7 +31,7 @@ function apC(){var d=document.documentElement,c=UC,s=SKS.indexOf(c.skin)>=0?c.sk
  if(c.cmp)d.dataset.cmp='1';else delete d.dataset.cmp;
  if(c.rm)d.dataset.rm='1';else delete d.dataset.rm;
  /* Дизайн «Liquid Glass»: рушій скла (lg/liquid-glass.js) вантажиться лише коли він увімкнений */
- if(c.ui==='glass'){d.dataset.ui='glass';if(window.LG){LG.on();if(apC.g&&apC.g!==s+m+c.mk+c.rm)LG.refresh()}else if(!apC.l){apC.l=1;var j=document.createElement('script');j.src='lg/liquid-glass.js?v=4';j.async=true;document.head.appendChild(j)}}
+ if(c.ui==='glass'){d.dataset.ui='glass';if(window.LG){LG.on();if(apC.g&&apC.g!==s+m+c.mk+c.rm)LG.refresh()}else if(!apC.l){apC.l=1;var j=document.createElement('script');j.src='lg/liquid-glass.js?v=5';j.async=true;document.head.appendChild(j)}}
  else{delete d.dataset.ui;if(window.LG)LG.off()}
  apC.g=s+m+c.mk+c.rm;
  b=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(b)b.content=m==='dark'?'black':'default';

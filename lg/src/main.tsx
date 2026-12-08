@@ -116,15 +116,25 @@ let queued = false
  */
 const LAYERS = ['.spn', '.insc', '.pkr', '.mc']
 
+/**
+ * Панелі, закріплені над сторінкою (шапка — sticky, нижня навігація — fixed). dom-snapshot малює
+ * fixed/sticky поверх усього, тож без цього картка, що заїхала під панель, брала б у свій фон саму
+ * панель (а панель — canvas цієї картки): скло малювало б скло по колу, і з кожним кадром у петлі
+ * накопичувався темний тон панелі — картка під nav ставала чорною. До того ж закріплена панель
+ * у кадрі змушує картку переснімати фон на кожному кадрі скролу (kit не вважає такий кадр «тим
+ * самим»), і на телефоні все скло під панелями оновлювалося рідко. Панелі лежать ВИЩЕ за все
+ * інше скло сторінки, тож у його фоні їх і не має бути; скло всередині панелі їх, звісно, бачить.
+ */
+const PINNED = 'header,nav'
+
 function presetOf(el: HTMLElement): GlassLayerProps | null {
   for (const [sel, p] of RULES) {
     if (!el.matches(sel)) continue
     const props = p(el)
-    if (props?.material !== 'tinted') {
-      const layer = LAYERS.find((l) => el.parentElement?.closest(l))
-      if (layer) return { ...props, backdrop: layer }
-    }
-    return props
+    if (!props || props.material === 'tinted') return props
+    const layer = LAYERS.find((l) => el.parentElement?.closest(l))
+    if (layer) return { ...props, backdrop: layer }
+    return el.closest(PINNED) ? props : { ...props, except: PINNED }
   }
   return null
 }
