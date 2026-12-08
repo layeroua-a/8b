@@ -31,7 +31,7 @@ function apC(){var d=document.documentElement,c=UC,s=SKS.indexOf(c.skin)>=0?c.sk
  if(c.cmp)d.dataset.cmp='1';else delete d.dataset.cmp;
  if(c.rm)d.dataset.rm='1';else delete d.dataset.rm;
  /* Дизайн «Liquid Glass»: рушій скла (lg/liquid-glass.js) вантажиться лише коли він увімкнений */
- if(c.ui==='glass'){d.dataset.ui='glass';if(window.LG){LG.on();if(apC.g&&apC.g!==s+m+c.mk+c.rm)LG.refresh()}else if(!apC.l){apC.l=1;var j=document.createElement('script');j.src='lg/liquid-glass.js?v=1';j.async=true;document.head.appendChild(j)}}
+ if(c.ui==='glass'){d.dataset.ui='glass';if(window.LG){LG.on();if(apC.g&&apC.g!==s+m+c.mk+c.rm)LG.refresh()}else if(!apC.l){apC.l=1;var j=document.createElement('script');j.src='lg/liquid-glass.js?v=2';j.async=true;document.head.appendChild(j)}}
  else{delete d.dataset.ui;if(window.LG)LG.off()}
  apC.g=s+m+c.mk+c.rm;
  b=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(b)b.content=m==='dark'?'black':'default';
@@ -667,8 +667,14 @@ const TM=b=>b.a?`<span class=tms>${e(b.a)}<br>${e(b.b)}</span>`:'';
 const SBI=s=>{const[,ik,h]=sic(s);return `<span class=ic style="--h:${h}">${ico(ik)}</span>`};
 const RM=(r,on)=>on?'<span class=room>онлайн</span>':r?`<span class=room><i>каб.</i>${e(r)}</span>`:'';
 const AV=t=>`<div class=av style="--h:${hue(t.n||'')}">${t.p?`<img src="${e(t.p)}" alt="">`:e((t.n||'?').trim()[0])}</div>`;
+/* Підсвітка обраної вкладки; у дизайні Liquid Glass по ній їздить скляна лінза (її можна затиснути й вести) */
+const NHL='<i class=nhl data-glass-highlight aria-hidden=true></i>';
+/* Перемикання вкладки без перемальовування шапки й навігації — щоб лінза в навігації плавно доїхала */
+function go(k){if(k==tab){scrollTo({top:0,behavior:ucv('rm')?'auto':'smooth'});return}
+ tab=k;document.querySelectorAll('nav [role=tab]').forEach(b=>{const on=b.dataset.t==k,h=b.querySelector('.nhl');b.classList.toggle('on',on);b.setAttribute('aria-selected',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');if(on&&!h)b.insertAdjacentHTML('afterbegin',NHL);else if(!on&&h)h.remove()});
+ V();if(tab=='vot')fbLoad()}
 function R(){if(tab=='vot'&&D.poll.on===false)tab='sch';
- $('#app').innerHTML=`<div class=rail><header><div class=hl><div class=cl>${e(D.cls)}</div><div id=st></div></div><div class=hr>${IBI()}${IB()?`<button class=ibt onclick="inb()" aria-label="Анонімна скринька" title="Анонімна скринька">${ico('msg')}</button>`:''}${THB()}${GSB()}${ucv('clk')?'<div class=clk id=clk></div>':''}</div></header><nav>${TB.filter(x=>x[0]!='vot'||D.poll.on!==false).map(([k,i,n])=>`<button class="${k==tab?'on':''}" ${k==tab?'aria-current="page"':''} onclick="tab='${k}';R()"><span>${ico(i)}</span><em>${n}</em></button>`).join('')}</nav></div><div class=col><div id=anw>${ANN()}</div><main id=v></main></div>`;
+ $('#app').innerHTML=`<div class=rail><header><div class=hl><div class=cl>${e(D.cls)}</div><div id=st></div></div><div class=hr>${IBI()}${IB()?`<button class=ibt onclick="inb()" aria-label="Анонімна скринька" title="Анонімна скринька">${ico('msg')}</button>`:''}${THB()}${GSB()}${ucv('clk')?'<div class=clk id=clk></div>':''}</div></header><nav role=tablist aria-label="Розділи">${TB.filter(x=>x[0]!='vot'||D.poll.on!==false).map(([k,i,n])=>`<button role=tab data-t=${k} class="${k==tab?'on':''}" aria-selected="${k==tab}" ${k==tab?'aria-current="page"':''} onclick="go('${k}')">${k==tab?NHL:''}<span>${ico(i)}</span><em>${n}</em></button>`).join('')}</nav></div><div class=col><div id=anw>${ANN()}</div><main id=v></main></div>`;
  V();tick();if(tab=='vot')fbLoad();
 }
 function V(){const f={sch:vSch,hw:vHw,bel:vBel,tea:vTea,lnk:vLnk,hol:vHol,vot:vVot,wg:vWg}[tab];const v=$('#v');if(!v)return;v.innerHTML=f();v.className='';void v.offsetWidth;v.className='in';tick();mapInit()}
