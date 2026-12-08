@@ -9,6 +9,9 @@
 // canvas.parentElement у своєму useEffect. Тому React малює шар в окремий контейнер, а
 // useLayoutEffect обгортки (він виконується до будь-якого useEffect) переносить <canvas> у хост.
 //
+// Навігація, крім скла панелі, несе GlassLens кіта — лінзу, що їздить між вкладками. Її canvas
+// має бути вже не першою дитиною (там canvas панелі), тому його додаємо в кінець nav (append).
+//
 // API: window.LG.on() / LG.off() / LG.refresh().
 
 import { useLayoutEffect, type ReactNode } from 'react'
@@ -16,6 +19,7 @@ import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 
 import { GLASS_CSS, GlassLayer, type GlassLayerProps, type GlassOptics } from './kit/glass-layer'
+import { GlassLens } from './kit/glass-lens'
 
 type Preset = (host: HTMLElement) => GlassLayerProps | null
 
@@ -54,19 +58,19 @@ const bar: Preset = () => ({ material: 'clear', tint: 0.5, blur: 2, swell: false
 const card: Preset = () => ({ material: 'clear', tint: 0.62, blur: 4, swell: false, pull: false, optics: CARD })
 /** Кольорова картка (віджет «Зараз», оголошення, тривога): тоноване скло власного кольору. */
 const tinted: Preset = () => ({ material: 'tinted', swell: false, pull: false })
-/** Вибраний пункт навігації — тонована «лінза» кольору маркера. */
-const lens: Preset = () => ({ material: 'tinted', swell: false, pull: false })
 
 // Порядок має значення: перше правило, що підійшло, перемагає.
 const RULES: [string, Preset][] = [
-  ['nav button.on>span', lens],
   ['header', bar],
   ['nav', bar],
   ['.wd', tinted],
   ['.an', tinted],
   ['.alr.r,.alr.y', tinted],
   ['.toast', tinted],
-  ['.card,.exc,.opt,.mc,.ibm,.rc,.wgs', card],
+  // Поточний урок / дзвінок — тонована картка кольору маркера (фон .cur з CSS).
+  ['.lst>.tt.cur', tinted],
+  // Рядки списків і опції налаштувань — кожен окремою скляною карткою (панель .lst знята в CSS).
+  ['.card,.exc,.opt,.mc,.ibm,.rc,.wgs,.lst>.tt,.hwi,.tt.lk,.so', card],
   [
     '.ibt,.pill,.seg button,.jn,.ib2,button.save,button.add,.mbtn,.mc button,.nud button,.mtl button,.pk,.chip,.sq',
     button,
@@ -84,8 +88,24 @@ function Mover({ host, container, children }: { host: HTMLElement; container: HT
   return <>{children}</>
 }
 
+/** Як Mover, але canvas лінзи йде в кінець хоста: перша дитина nav — canvas скла панелі. */
+function LensMover({ host, container, children }: { host: HTMLElement; container: HTMLElement; children: ReactNode }) {
+  useLayoutEffect(() => {
+    const canvas = container.querySelector('canvas')
+    if (canvas && canvas.parentElement !== host) host.append(canvas)
+  }, [host, container])
+  return <>{children}</>
+}
+
 type Mount = { root: Root; container: HTMLElement; canvas: HTMLCanvasElement | null; key: string }
 const mounts = new Map<HTMLElement, Mount>()
+/** Лінзи навігацій: один корінь React на nav, при зміні вкладки перемальовується той самий корінь. */
+type Lens = { root: Root; container: HTMLElement; canvas: HTMLCanvasElement | null; value: number; off: boolean }
+const lenses = new Map<HTMLElement, Lens>()
+const LENS_HOST = 'nav'
+const tabsOf = (nav: HTMLElement) => [...nav.querySelectorAll<HTMLElement>('[role="tab"]')]
+const lensValue = (nav: HTMLElement) => tabsOf(nav).findIndex((b) => b.classList.contains('on'))
+
 let enabled = false
 let observer: MutationObserver | null = null
 let queued = false
@@ -134,9 +154,57 @@ function unmount(host: HTMLElement) {
   host.removeAttribute('data-glass-host')
 }
 
+function renderLens(nav: HTMLElement, l: Lens) {
+  flushSync(() =>
+    l.root.render(
+      <LensMover host={nav} container={l.container}>
+        <GlassLens value={l.value} disabled={l.off} />
+      </LensMover>,
+    ),
+  )
+}
+
+function mountLens(nav: HTMLElement) {
+  const container = document.createElement('div')
+  const l: Lens = { root: createRoot(container), container, canvas: null, value: lensValue(nav), off: rm() }
+  renderLens(nav, l)
+  const last = nav.lastElementChild
+  l.canvas = last instanceof HTMLCanvasElement ? last : null
+  lenses.set(nav, l)
+}
+
+function unmountLens(nav: HTMLElement) {
+  const l = lenses.get(nav)
+  if (!l) return
+  lenses.delete(nav)
+  if (l.canvas) l.container.append(l.canvas)
+  l.root.unmount()
+}
+
+/** Лінза на кожній видимій навігації з вкладками; змінилась вкладка — той самий корінь з новим value. */
+function scanLenses() {
+  for (const [nav, l] of lenses) {
+    if (!nav.isConnected || nav.closest(SKIP) || l.canvas?.parentElement !== nav) unmountLens(nav)
+  }
+  for (const nav of document.querySelectorAll<HTMLElement>(LENS_HOST)) {
+    if (nav.closest(SKIP) || !nav.getClientRects().length || !tabsOf(nav).length) continue
+    const l = lenses.get(nav)
+    if (!l) {
+      mountLens(nav)
+      continue
+    }
+    const value = lensValue(nav)
+    if (value !== l.value) {
+      l.value = value
+      renderLens(nav, l)
+    }
+  }
+}
+
 function scan() {
   queued = false
   if (!enabled) return
+  scanLenses()
   // Прибрати скло з хостів, що зникли зі сторінки, втратили свій canvas (innerHTML переписали)
   // або змінили стан (кнопка стала «on»).
   for (const [host, m] of mounts) {
@@ -189,12 +257,14 @@ function off() {
   observer?.disconnect()
   observer = null
   for (const host of [...mounts.keys()]) unmount(host)
+  for (const nav of [...lenses.keys()]) unmountLens(nav)
 }
 
 /** Тема (скін, маркер, анімації) змінилась — перечитати кольори й налаштування скла. */
 function refresh() {
   if (!enabled) return
   for (const host of [...mounts.keys()]) unmount(host)
+  for (const nav of [...lenses.keys()]) unmountLens(nav)
   scan()
 }
 
