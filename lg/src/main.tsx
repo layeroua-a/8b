@@ -1,0 +1,210 @@
+// Дизайн «Liquid Glass» для сайту класу.
+//
+// Сайт написаний без React: сторінки малюються через innerHTML. Тут — тонкий адаптер, який
+// бере справжній шар скла з Liquid Glass UI (src/kit — файли кіта без змін, MIT,
+// https://github.com/bilalgursen/liquid-glass) і вішає його на звичайні DOM-елементи сайту
+// за CSS-селекторами. Сам рушій (WebGL2, заломлення, пружини) — кітовий, тут лише «куди» і «яке».
+//
+// GlassLayer вимагає бути першою дитиною хоста (data-glass-host) і знаходить хост через
+// canvas.parentElement у своєму useEffect. Тому React малює шар в окремий контейнер, а
+// useLayoutEffect обгортки (він виконується до будь-якого useEffect) переносить <canvas> у хост.
+//
+// API: window.LG.on() / LG.off() / LG.refresh().
+
+import { useLayoutEffect, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { createRoot, type Root } from 'react-dom/client'
+
+import { GLASS_CSS, GlassLayer, type GlassLayerProps, type GlassOptics } from './kit/glass-layer'
+
+type Preset = (host: HTMLElement) => GlassLayerProps | null
+
+// Оптика картки — та сама, що в GlassCard кіта (CARD_OPTICS): рамка тягне фон до центру,
+// поверх — легкий мороз. Колір тонування береться з теми через --glass-tint (див. CSS сайту).
+const CARD: GlassOptics = {
+  bendMode: 'radial',
+  borderColor: '#000000',
+  borderAlpha: 0,
+  borderWidth: 0.95,
+  outlineColor: '#000000',
+  outlineAlpha: 0,
+  outlineWidth: 0.1,
+  frostMix: 1,
+  frostEdge: 1,
+  saturation: 1.5,
+  refraction: 1,
+  bendDepth: 0.7,
+  bendCurve: 12,
+  dispersion: 0,
+  magnify: 0,
+  light: 0,
+  cursorLight: false,
+  shadow: 0,
+  dark: { borderColor: '#ffffff', borderAlpha: 0.32, outlineColor: '#000000', outlineAlpha: 0.17 },
+}
+
+const rm = () => document.documentElement.hasAttribute('data-rm')
+const isOn = (h: HTMLElement) => h.classList.contains('on') || h.getAttribute('aria-pressed') === 'true'
+
+/** Прозора скляна кнопка; обрана («on») — тонована власним фоном кнопки з CSS. */
+const button: Preset = (h) => (isOn(h) ? { material: 'tinted', swell: !rm(), pull: false } : { material: 'clear', tint: 0.35, swell: !rm(), pull: !rm() })
+/** Панель, що лежить над сторінкою (шапка, нижня навігація): прозоре скло, не реагує на дотик. */
+const bar: Preset = () => ({ material: 'clear', tint: 0.5, blur: 2, swell: false, pull: false })
+/** Невелика картка з вмістом: матове скло, як GlassCard. */
+const card: Preset = () => ({ material: 'clear', tint: 0.62, blur: 4, swell: false, pull: false, optics: CARD })
+/** Кольорова картка (віджет «Зараз», оголошення, тривога): тоноване скло власного кольору. */
+const tinted: Preset = () => ({ material: 'tinted', swell: false, pull: false })
+/** Вибраний пункт навігації — тонована «лінза» кольору маркера. */
+const lens: Preset = () => ({ material: 'tinted', swell: false, pull: false })
+
+// Порядок має значення: перше правило, що підійшло, перемагає.
+const RULES: [string, Preset][] = [
+  ['nav button.on>span', lens],
+  ['header', bar],
+  ['nav', bar],
+  ['.wd', tinted],
+  ['.an', tinted],
+  ['.alr.r,.alr.y', tinted],
+  ['.toast', tinted],
+  ['.card,.exc,.opt,.mc,.ibm,.rc,.wgs', card],
+  [
+    '.ibt,.pill,.seg button,.jn,.ib2,button.save,button.add,.mbtn,.mc button,.nud button,.mtl button,.pk,.chip,.sq',
+    button,
+  ],
+]
+const SELECTOR = RULES.map(([s]) => s).join(',')
+/** Куди скло не ставимо: в адмінці й мініатюрах тем та віджета — там свої превʼю. */
+const SKIP = '.sheet,.skp,.wgt,.wgp,[data-lg-off]'
+
+function Mover({ host, container, children }: { host: HTMLElement; container: HTMLElement; children: ReactNode }) {
+  useLayoutEffect(() => {
+    const canvas = container.querySelector('canvas')
+    if (canvas && canvas.parentElement !== host) host.insertBefore(canvas, host.firstChild)
+  }, [host, container])
+  return <>{children}</>
+}
+
+type Mount = { root: Root; container: HTMLElement; canvas: HTMLCanvasElement | null; key: string }
+const mounts = new Map<HTMLElement, Mount>()
+let enabled = false
+let observer: MutationObserver | null = null
+let queued = false
+
+/**
+ * Скло всередині шару поверх сторінки (налаштування, нижній лист, модалка) заломлює лише цей
+ * шар: інакше крізь напівпрозору панель у склі проступала б сторінка під нею.
+ */
+const LAYERS = ['.spn', '.insc', '.pkr', '.mc']
+
+function presetOf(el: HTMLElement): GlassLayerProps | null {
+  for (const [sel, p] of RULES) {
+    if (!el.matches(sel)) continue
+    const props = p(el)
+    if (props?.material !== 'tinted') {
+      const layer = LAYERS.find((l) => el.parentElement?.closest(l))
+      if (layer) return { ...props, backdrop: layer }
+    }
+    return props
+  }
+  return null
+}
+
+function mount(host: HTMLElement, props: GlassLayerProps) {
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  host.setAttribute('data-glass-host', '')
+  flushSync(() =>
+    root.render(
+      <Mover host={host} container={container}>
+        <GlassLayer {...props} />
+      </Mover>,
+    ),
+  )
+  const canvas = host.firstElementChild instanceof HTMLCanvasElement ? host.firstElementChild : null
+  mounts.set(host, { root, container, canvas, key: JSON.stringify(props) })
+}
+
+function unmount(host: HTMLElement) {
+  const m = mounts.get(host)
+  if (!m) return
+  mounts.delete(host)
+  // Повертаємо canvas у контейнер React, інакше React не зможе його прибрати.
+  if (m.canvas) m.container.append(m.canvas)
+  m.root.unmount()
+  host.removeAttribute('data-glass-host')
+}
+
+function scan() {
+  queued = false
+  if (!enabled) return
+  // Прибрати скло з хостів, що зникли зі сторінки, втратили свій canvas (innerHTML переписали)
+  // або змінили стан (кнопка стала «on»).
+  for (const [host, m] of mounts) {
+    const props = host.isConnected && host.matches(SELECTOR) && !host.closest(SKIP) ? presetOf(host) : null
+    if (!props || m.canvas?.parentElement !== host || JSON.stringify(props) !== m.key) unmount(host)
+  }
+  for (const el of document.querySelectorAll<HTMLElement>(SELECTOR)) {
+    if (mounts.has(el) || el.closest(SKIP) || !el.getClientRects().length) continue
+    const props = presetOf(el)
+    if (props) mount(el, props)
+  }
+}
+
+function schedule() {
+  if (queued) return
+  queued = true
+  queueMicrotask(scan)
+}
+
+/** CSS кіта. <GlassStyles /> сам його не вставить: корені React тут не в документі. */
+function styles() {
+  if (document.getElementById('liquid-glass-css')) return
+  const st = document.createElement('style')
+  st.id = 'liquid-glass-css'
+  st.textContent = GLASS_CSS
+  document.head.append(st)
+}
+
+function on() {
+  if (enabled) return
+  enabled = true
+  styles()
+  observer = new MutationObserver((list) => {
+    // Свої ж вставки canvas і атрибути скла не рахуються.
+    for (const r of list) {
+      if (r.type === 'attributes') {
+        if (r.attributeName === 'class' || r.attributeName === 'aria-pressed') return schedule()
+        continue
+      }
+      const own = [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof HTMLCanvasElement)
+      if (!own) return schedule()
+    }
+  })
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] })
+  scan()
+}
+
+function off() {
+  enabled = false
+  observer?.disconnect()
+  observer = null
+  for (const host of [...mounts.keys()]) unmount(host)
+}
+
+/** Тема (скін, маркер, анімації) змінилась — перечитати кольори й налаштування скла. */
+function refresh() {
+  if (!enabled) return
+  for (const host of [...mounts.keys()]) unmount(host)
+  scan()
+}
+
+declare global {
+  interface Window {
+    LG?: { on: () => void; off: () => void; refresh: () => void }
+  }
+}
+window.LG = { on, off, refresh }
+if (document.documentElement.dataset.ui === 'glass') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', on, { once: true })
+  else on()
+}

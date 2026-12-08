@@ -30,6 +30,10 @@ function apC(){var d=document.documentElement,c=UC,s=SKS.indexOf(c.skin)>=0?c.sk
  d.dataset.fs=c.fs==='s'||c.fs==='l'?c.fs:'m';
  if(c.cmp)d.dataset.cmp='1';else delete d.dataset.cmp;
  if(c.rm)d.dataset.rm='1';else delete d.dataset.rm;
+ /* Дизайн «Liquid Glass»: рушій скла (lg/liquid-glass.js) вантажиться лише коли він увімкнений */
+ if(c.ui==='glass'){d.dataset.ui='glass';if(window.LG){LG.on();if(apC.g&&apC.g!==s+m+c.mk+c.rm)LG.refresh()}else if(!apC.l){apC.l=1;var j=document.createElement('script');j.src='lg/liquid-glass.js?v=1';j.async=true;document.head.appendChild(j)}}
+ else{delete d.dataset.ui;if(window.LG)LG.off()}
+ apC.g=s+m+c.mk+c.rm;
  b=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(b)b.content=m==='dark'?'black':'default';
  b=SKB[s][m==='dark'?1:0];document.querySelectorAll('meta[name=theme-color]').forEach(function(x){x.content=b})}
 apC();
@@ -443,15 +447,121 @@ code{font:500 .92em var(--fm);background:var(--sf2);padding:1px 5px;border-radiu
  .sbk{display:block;position:absolute;inset:0;background:#0b0c0a8c;animation:fo .2s both}
  .spn{width:min(560px,100%);border-left:1px solid var(--ln);box-shadow:-24px 0 48px #0000002e;animation:sl .3s var(--ease) both}
  .sph{padding:22px 28px 16px}.spb{padding:4px 28px 40px}
- .skg{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .skg{grid-template-columns:repeat(3,minmax(0,1fr))}.skg.uig{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @keyframes sl{from{transform:translateX(40px);opacity:0}}
+/* ═══ Дизайн «Liquid Glass» ═══
+   Вмикається в налаштуваннях (data-ui=glass). Справжнє скло (WebGL2: заломлення, світло, пружини)
+   малює рушій Liquid Glass UI з lg/liquid-glass.js на кнопках, панелях і картках; тут — форма,
+   кольоровий фон, який скло заломлює, і CSS-вигляд до першого кадру скла (та без WebGL2).
+   Великі списки — матові CSS-панелі: так радить і сам кіт («скло — на контролах»). */
+#lgbg{display:none}
+[data-ui=glass]{
+ --g1:#ffe14a99;--g2:#6f86ff80;--g3:#ff8a7a6b;--g4:#5fd3a06b;
+ --gl-bg:color-mix(in srgb,var(--sf) 58%,transparent);--gl-ln:#ffffffa6;--gl-sh:0 10px 30px #1c1d3014;
+ --glass-tint:var(--sf)}
+[data-ui=glass][data-theme=dark]{--g1:#ffd93a40;--g2:#4a63ff66;--g3:#ff5a4550;--g4:#2fbf8050;--gl-bg:color-mix(in srgb,var(--sf) 52%,transparent);--gl-ln:#ffffff1f;--gl-sh:0 10px 30px #0000004d}
+[data-ui=glass][data-skin=grid]{--g1:#c9f25ca6;--g2:#5b7cff70;--g3:#93d6ffa6;--g4:#a78bfa66}
+[data-ui=glass][data-skin=grid][data-theme=dark]{--g1:#c9f25c38;--g2:#3355ff70;--g3:#1f8fff50;--g4:#7c5cff50}
+[data-ui=glass][data-skin=pastel]{--g1:#ffc4dccc;--g2:#c4b2ffb3;--g3:#ffd6a59e;--g4:#a5e8ff8c}
+[data-ui=glass][data-skin=pastel][data-theme=dark]{--g1:#f5b3d050;--g2:#8b6cff6b;--g3:#ff8fab45;--g4:#5ad0ff3d}
+[data-ui=glass][data-skin=sea]{--g1:#86e5d6c7;--g2:#3a8ee070;--g3:#93d6ffa6;--g4:#ffd6a575}
+[data-ui=glass][data-skin=sea][data-theme=dark]{--g1:#62dccb45;--g2:#1e6fd070;--g3:#0aa0c055;--g4:#2a9d8f55}
+[data-ui=glass][data-skin=hc]{--g1:#ffe60073;--g2:#0018a333;--g3:#a1000a22;--g4:#005a2d22;--gl-bg:color-mix(in srgb,var(--sf) 80%,transparent);--gl-ln:#000}
+[data-ui=glass][data-skin=hc][data-theme=dark]{--g1:#ffe60033;--g2:#a9c9ff33;--g3:#ff9e9322;--g4:#7cf0a822;--gl-ln:#fff}
+[data-ui=glass][data-skin=retro]{--g1:#eaf3a6cc;--g2:#87956b80;--g3:#ffffff6b;--g4:#1d396633}
+[data-ui=glass][data-skin=retro][data-theme=dark]{--g1:#6dff8e2e;--g2:#205030b3;--g3:#ffd16620;--g4:#0f8f3a40}
+[data-ui=glass][data-skin=oled]{--g1:#ffd93a2e;--g2:#3b5bff4d;--g3:#ff6b5738;--g4:#4dd08f2e;--gl-bg:color-mix(in srgb,var(--sf2) 55%,transparent)}
+[data-ui=glass] body{position:relative;background-image:none}
+/* Фон, який скло заломлює. Абсолютний, а не fixed: так знімок сторінки для скла збігається з екраном.
+   Плитка 1100px повторюється вниз, плями не торкаються її країв — швів не видно. */
+[data-ui=glass] #lgbg{display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(38% 20% at 12% 22%,var(--g1),transparent 100%),radial-gradient(42% 22% at 92% 40%,var(--g2),transparent 100%),radial-gradient(40% 21% at 22% 70%,var(--g3),transparent 100%),radial-gradient(34% 17% at 84% 80%,var(--g4),transparent 100%);
+ background-size:100% 1100px;background-repeat:repeat-y}
+/* спільний вигляд скла до першого кадру WebGL */
+[data-ui=glass] :is(header,nav,.card,.exc,.opt,.mc,.ibm,.rc,.wgs,.lst,.insc,.pkr,.hwi,.tt.lk,.g4,.ibt,.pill,.seg button,.ib2,button.add,.mbtn,.nud button,.mtl button,.pk,.sq,input,textarea){
+ background:var(--gl-bg);border:1px solid var(--gl-ln);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7)}
+[data-ui=glass] :is(.card,.exc,.opt,.mc,.ibm,.rc,.wgs,.lst,.hwi,.tt.lk,.g4){box-shadow:var(--gl-sh)}
+/* шапка й навігація — плаваючі скляні панелі */
+[data-ui=glass] #app{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+[data-ui=glass] header{top:calc(env(safe-area-inset-top,0px) + 8px);margin:calc(env(safe-area-inset-top,0px) + 8px) -6px 0;padding:9px 10px 9px 16px;border-radius:24px}
+[data-ui=glass] nav{left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);padding:7px 4px;border-radius:30px;max-width:660px;margin:0 auto}
+[data-ui=glass] nav button span{border-radius:14px;width:42px}
+[data-ui=glass] .ibt{border-radius:50%;width:38px;height:38px}
+[data-ui=glass] .ibt:hover,[data-ui=glass] .mbtn:hover{background:var(--gl-bg)}
+/* кнопки — пігулки */
+[data-ui=glass] :is(.pill,.seg button,.ib2,button.save,button.add,.jn,.mc button,.nud button){border-radius:999px}
+[data-ui=glass] .pill.on,[data-ui=glass] .seg button.on{background:var(--ink);color:var(--bg);border-color:transparent}
+[data-ui=glass] .seg button.x.on{background:var(--red);color:var(--on-red)}
+[data-ui=glass] .mbtn{border-radius:999px;width:36px}
+[data-ui=glass] :is(.mtl button,.pk,.sq,.chip,.ph){border-radius:16px}
+[data-ui=glass] :is(input,textarea){border-radius:14px}
+[data-ui=glass] :is(input,textarea):focus{border-color:var(--ink)}
+/* картки */
+[data-ui=glass] :is(.card,.ibm,.rc,.wgs){border-radius:22px}
+[data-ui=glass] .card{padding:16px}
+[data-ui=glass] .exc{border-radius:20px;border-left-width:1px;padding:11px 15px}
+[data-ui=glass] .exc b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:7px;vertical-align:1px}
+[data-ui=glass] .opt{border-radius:20px;overflow:visible}
+[data-ui=glass] .opt i{left:14px;right:14px;bottom:7px;border-radius:3px}
+[data-ui=glass] .opt.mine{border-width:1px;padding:15px 16px;outline:2px solid var(--ink);outline-offset:-2px}
+[data-ui=glass] .wd{border-radius:28px;padding:18px 20px 20px}
+[data-ui=glass] .wd{--glass-tint:var(--inv)}
+[data-ui=glass] .wbar{border-radius:99px}
+[data-ui=glass] .an{border-radius:20px}
+[data-ui=glass] .alr{border-radius:18px;margin:-4px -4px 14px}
+[data-ui=glass] .toast{border-radius:999px;padding:11px 18px}
+[data-ui=glass] .mc{border-radius:28px;padding:22px}
+[data-ui=glass] .modal,[data-ui=glass] .ins,[data-ui=glass] .sbk{background:#0b0c0a59;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+[data-ui=glass] .insc,[data-ui=glass] .pkr{border-radius:28px 28px 0 0;border-bottom:0;background:color-mix(in srgb,var(--sf) 82%,transparent)}
+/* списки — матові панелі */
+[data-ui=glass] .lst{border-radius:24px;padding:0 18px;overflow:hidden}
+[data-ui=glass] .lst .tt:last-child{border-bottom:0}
+[data-ui=glass] .lst .cur{margin:0 -18px;padding-left:18px;padding-right:18px}
+[data-ui=glass] :is(.hwi,.tt.lk){border-radius:20px;margin:8px 0;padding:14px 16px}
+[data-ui=glass] .chk{border-radius:50%}
+[data-ui=glass] .g4{border-radius:22px;padding:0 6px}
+[data-ui=glass] .hol{border-top:0}
+[data-ui=glass] h3{border-bottom-color:var(--ln2)}
+[data-ui=glass] .mapc,[data-ui=glass] .mapw{border-radius:24px}
+[data-ui=glass] .bk .cv{border-radius:8px 16px 16px 8px}
+[data-ui=glass] .av{border-radius:50%}
+/* налаштування: напівпрозора панель поверх сторінки */
+[data-ui=glass] .spn{background:color-mix(in srgb,var(--bg) 74%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6)}
+[data-ui=glass] .sph{background:none}
+[data-ui=glass] .skf{border-radius:16px}[data-ui=glass] .skp{border-radius:14px}
+/* вибір дизайну в налаштуваннях */
+.uip{position:relative;display:flex;flex-direction:column;gap:5px;aspect-ratio:5/4;padding:8px;border-radius:10px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--fb)}
+.uip.g{background:radial-gradient(60% 45% at 15% 20%,var(--g1,#ffe14a99),transparent),radial-gradient(60% 50% at 95% 55%,var(--g2,#6f86ff80),transparent),radial-gradient(55% 45% at 25% 95%,var(--g3,#ff8a7a6b),transparent),var(--bg)}
+.uip .h{display:flex;justify-content:space-between;align-items:center;padding:3px 6px 4px;font:700 10px/1 var(--fd)}.uip .h i{font:600 8px var(--fm);color:var(--mu);font-style:normal}
+.uip .w{background:var(--inv);color:var(--inv-ink);border-radius:5px;padding:6px;font:700 10px/1.1 var(--fd)}
+.uip .w span{display:block;font:600 6.5px/1 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--inv-mu);margin-bottom:3px}
+.uip .r{display:flex;gap:5px;align-items:center;font-size:9px;font-weight:600;padding:3px 5px;border-bottom:1px solid var(--ln)}
+.uip .n{margin-top:auto;display:flex;justify-content:space-around;padding:4px;border-top:1px solid var(--ln)}.uip .n i{width:14px;height:8px;border-radius:2px;background:var(--ln2)}.uip .n i:first-child{background:var(--mk)}
+.uip.g .h,.uip.g .r,.uip.g .n{background:color-mix(in srgb,var(--sf) 55%,transparent);border:1px solid #ffffff8c;border-radius:9px;box-shadow:0 2px 6px #0000000f}
+.uip.g .h{border-radius:99px}.uip.g .w{border-radius:10px}.uip.g .r{border-bottom:1px solid #ffffff8c}
+.uip.g .n{border-radius:99px;border-top:1px solid #ffffff8c;margin:auto 6px 0}.uip.g .n i{border-radius:99px}
+[data-theme=dark] .uip.g :is(.h,.r,.n){border-color:#ffffff24}
+@media (min-width:960px){
+ [data-ui=glass] #app{padding-bottom:64px}
+ [data-ui=glass] .rail{padding:28px 0 24px;gap:14px}
+ [data-ui=glass] header{position:relative;margin:0;padding:20px 20px 18px;border-radius:28px}
+ [data-ui=glass] nav{position:relative;padding:8px;border-radius:28px;max-width:none;margin:0}
+ [data-ui=glass] nav button{border-radius:20px;padding:6px 10px 6px 6px}
+ [data-ui=glass] nav button span{width:34px;height:34px;border-radius:50%}
+ [data-ui=glass] nav button:hover{background:color-mix(in srgb,var(--sf) 60%,transparent)}
+ [data-ui=glass] nav button.on{background:none;color:var(--ink)}[data-ui=glass] nav button.on span{background:var(--mk);color:var(--on-mk)}
+ [data-ui=glass] .lst{padding:0 22px}[data-ui=glass] .lst .tt.cur{margin:0 -22px;padding-left:22px;padding-right:22px;border-radius:0}
+ [data-ui=glass] .spn{border-left:1px solid var(--gl-ln)}
+ [data-ui=glass] .insc{border-radius:28px;border-bottom:1px solid var(--gl-ln)}
+}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 </style>
 </head>
 <body>
-<div id="app"></div><div id="adm"></div>
+<div id="lgbg" aria-hidden="true"></div><div id="app"></div><div id="adm"></div>
 <script id="d" type="application/json">{"v":0,"cls":"10-А клас","hol":{"n":"Зимові канікули","d":"2026-12-26T00:00"},
 "bells":[{"a":"08:30","b":"09:15"},{"a":"09:25","b":"10:10"},{"a":"10:20","b":"11:05"},{"a":"11:25","b":"12:10"},{"a":"12:30","b":"13:15"},{"a":"13:25","b":"14:10"},{"a":"14:20","b":"15:05"}],
 "schedule":[
@@ -494,9 +604,9 @@ const fd=d=>d.getDate()+' '+MON[d.getMonth()];
 const H=(d,s)=>{const t=(D.hw||{})[iso(d)+'|'+s];return t?`<div class=hw>${ico('pen')}<span>${e(t)}</span></div>`:''};
 let pm=0,pI='',hdt=(()=>{const d=new Date();d.setDate(d.getDate()+1);while(d.getDay()%6==0)d.setDate(d.getDate()+1);return iso(d)})();
 
-const APPV='4.0';
+const APPV='4.1';
 /* Налаштування застосунку: UC (з раннього скрипту в <head>) — один обʼєкт у localStorage 'cfg'. */
-const UCD={skin:'diary',mode:'auto',mk:'',fs:'m',cmp:0,rm:0,clk:1,grp:0,start:'sch',alr:1};
+const UCD={ui:'classic',skin:'diary',mode:'auto',mk:'',fs:'m',cmp:0,rm:0,clk:1,grp:0,start:'sch',alr:1};
 const ucv=k=>UC[k]!==undefined?UC[k]:UCD[k];
 function ucSave(){try{localStorage.setItem('cfg',JSON.stringify(UC));localStorage.removeItem('thm')}catch(_){}}
 const isDark=()=>document.documentElement.dataset.theme=='dark';
@@ -509,11 +619,14 @@ const SKI=[['diary','Щоденник','Папір, синя ручка, жов�
 const MKS=[['yel','#ffe14a','Жовтий'],['lime','#c9f25c','Салатовий'],['mint','#86e5d6','Мʼятний'],['sky','#93d6ff','Блакитний'],['lav','#cdbcff','Лавандовий'],['pink','#ffbcd6','Рожевий'],['orng','#ffb866','Помаранчевий']];
 const MKD={diary:'yel',grid:'lime',pastel:'pink',sea:'mint',oled:'yel'};
 const SKP=k=>`<span class=skp data-skin=${k} data-theme=${SKD[k]||isDark()?'dark':'light'}${UC.mk&&!SKN[k]?' data-mk='+UC.mk:''} aria-hidden=true><span class=h><b>8-Б</b><i>08:42</i></span><span class=w><span>Зараз · 2 урок</span><b>Алгебра</b><i></i></span><span class="r c"><b>2</b><span>Алгебра</span><code>214</code></span><span class=r><b>3</b><span>Історія</span><u>Заміна</u></span><span class=r><b>4</b><span>Фізика</span><s>ДЗ</s></span></span>`;
+const UII=[['classic','Класичний','Чисті лінії й папір — як було'],['glass','Liquid Glass','Живе скло із заломленням світла']];
+const UIP=(k,sk)=>`<span class="uip ${k=='glass'?'g':''}" data-skin=${sk} data-theme=${SKD[sk]||isDark()?'dark':'light'}${UC.mk&&!SKN[sk]?' data-mk='+UC.mk:''}${k=='glass'?' data-ui=glass':''} aria-hidden=true><span class=h><b>8-Б</b><i>08:42</i></span><span class=w><span>Зараз · 2 урок</span>Алгебра</span><span class=r>2 · Алгебра</span><span class=r>3 · Історія</span><span class=n><i></i><i></i><i></i><i></i></span></span>`;
 const so=(l,h,sub)=>`<div class=so><span>${l}${sub?`<small>${sub}</small>`:''}</span>${h}</div>`;
 const sseg=(k,o,dis)=>`<div class=seg>${o.map(([v,l])=>{const on=String(ucv(k))==String(v);return `<button class="${on?'on':''}" aria-pressed="${on}"${dis?' disabled':''} onclick="uset('${k}',${typeof v=='number'?v:`'${v}'`})">${l}</button>`}).join('')}</div>`;
 function sBody(){
  const sk=ucv('skin'),fx=!!SKD[sk],na=!!SKN[sk],mk=UC.mk&&!na?UC.mk:MKD[sk],dv=D.v?new Date(D.v):null;
- return `<h3>Тема</h3><div class=skg>${SKI.map(([k,n,d])=>`<button class="skc ${k==sk?'on':''}" aria-pressed="${k==sk}" onclick="uset('skin','${k}')"><span class=skf>${SKP(k)}</span><em>${k==sk?ico('chk'):''}${n}</em><small>${d}</small></button>`).join('')}</div>`+
+ return `<h3>Дизайн</h3><div class="skg uig">${UII.map(([k,n,d])=>{const on=k==ucv('ui');return `<button class="skc ${on?'on':''}" aria-pressed="${on}" onclick="uset('ui','${k}')"><span class=skf>${UIP(k,sk)}</span><em>${on?ico('chk'):''}${n}</em><small>${d}</small></button>`}).join('')}</div>`+
+ `<h3>Тема</h3><div class=skg>${SKI.map(([k,n,d])=>`<button class="skc ${k==sk?'on':''}" aria-pressed="${k==sk}" onclick="uset('skin','${k}')"><span class=skf>${SKP(k)}</span><em>${k==sk?ico('chk'):''}${n}</em><small>${d}</small></button>`).join('')}</div>`+
  so('Режим',sseg('mode',[['light','Світла'],['dark','Темна'],['auto','Як у системі']],fx),fx?'Ця тема має лише темний варіант':'Кнопка в шапці теж перемикає світлу й темну')+
  so('Колір маркера',na?'':`<div class=mkc>${MKS.map(([k,c,n])=>`<button class="${k==mk?'on':''}" style="--c:${c}" aria-label="${n}" aria-pressed="${k==mk}" title="${n}" onclick="uset('mk','${k}')">${ico('chk')}</button>`).join('')}</div>`,na?'У цій темі колір фіксований — заради читабельності':'Підсвітка поточного уроку, вкладки й оголошень')+
  `<h3>Вигляд</h3>`+so('Розмір тексту',sseg('fs',[['s','Менший'],['m','Звичайний'],['l','Більший']]))+

@@ -1,0 +1,13 @@
+{
+  "name": "8b-liquid-glass",
+  "private": true,
+  "description": "Бандл стеклянного движка Liquid Glass UI (bilalgursen/liquid-glass, MIT) для дизайна «Liquid Glass» на сайте",
+  "scripts": {
+    "build": "esbuild src/main.tsx --bundle --minify --format=iife --target=es2020 --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --legal-comments=eof --banner:js=\"/* Liquid Glass UI (c) 2026 Bilal Abdullah Gürşen, MIT — https://github.com/bilalgursen/liquid-glass · React (c) Meta, MIT */\" --outfile=liquid-glass.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}
